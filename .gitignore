@@ -1,0 +1,26 @@
+# Ambientes Virtuais e Caches de Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Segurança e Credenciais (CRÍTICO)
+.env
+.env.local
+*.pem
+*.key
+certs/
+
+# Banco de dados locais e Volumes Docker
+postgres_data/
+qdrant_storage/
+*.db
+*.sqlite3
+
+# Dependências de Interface (Frontend)
+node_modules/
+.next/
+dist/
+build/
