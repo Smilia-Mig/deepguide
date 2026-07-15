@@ -1,6 +1,22 @@
-version: '3.8'
-
 services:
+  # 🚀 NOVO: Adicionando o contêiner da sua API FastAPI
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: deep_guide_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DB_PASSWORD=${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
   postgres:
     image: postgres:15-alpine
     container_name: deep_guide_postgres
