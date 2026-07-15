@@ -2,7 +2,7 @@ services:
   # 🚀 NOVO: Adicionando o contêiner da sua API FastAPI
   backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: backend/Dockerfile
     container_name: deep_guide_backend
     ports:

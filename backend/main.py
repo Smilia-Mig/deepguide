@@ -8,6 +8,12 @@ app = FastAPI(
     version="1.0.0"
 )
 
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "online"
+    }
+    
 # Modelo Pydantic para validar a entrada estritamente como texto
 class MensagemUsuario(BaseModel):
     texto: str

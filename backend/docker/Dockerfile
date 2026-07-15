@@ -6,7 +6,7 @@ WORKDIR /app
 
 # 3. Copia o arquivo de dependências da raiz para o contêiner
 # (Subimos um nível com '../' porque o requirements.txt está na raiz)
-COPY ../requirements.txt .
+COPY requirements.txt .
 
 # 4. Instala as dependências sem salvar cache para manter a imagem leve
 RUN pip install --no-cache-dir -r requirements.txt
