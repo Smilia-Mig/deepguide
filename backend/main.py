@@ -1,6 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from routes.upload import router as upload_router
 from security import higienizar_texto
+
+from routes.upload import router as upload_router
 
 app = FastAPI(
     title="Deep Guide API",
@@ -31,3 +34,4 @@ async def enviar_mensagem(payload: MensagemUsuario):
         "texto_original": payload.texto,
         "texto_seguro": texto_seguro
     }
+
