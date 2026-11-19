@@ -3,7 +3,7 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: backend/Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: deep_guide_backend
     ports:
       - "8000:8000"

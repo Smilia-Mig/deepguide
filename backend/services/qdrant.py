@@ -7,8 +7,9 @@ from sentence_transformers import SentenceTransformer
 client = QdrantClient(host="qdrant", port=6333)
 COLLECTION_NAME = "conhecimento"
 
-# Modelo leve e rápido de embeddings (384 dimensões)
-encoder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+# Modelo multilíngue de embeddings (384 dimensões - ideal para português)
+encoder = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+
 
 def inicializar_colecao():
     """Garante que a coleção exista no Qdrant com suporte a similaridade por cosseno."""
@@ -23,6 +24,7 @@ def inicializar_colecao():
                 distance=models.Distance.COSINE
             )
         )
+
 
 def salvar_no_qdrant(tenant_id: str, texto: str, nome_arquivo: str):
     """Vetoriza o texto e salva no Qdrant com a chave de isolamento tenant_id."""
@@ -47,8 +49,10 @@ def salvar_no_qdrant(tenant_id: str, texto: str, nome_arquivo: str):
     )
     return point_id
 
+
 def buscar_no_qdrant(tenant_id: str, query: str, limit: int = 3):
     """Busca vetores similares FILTRANDO obrigatoriamente pelo tenant_id."""
+    inicializar_colecao()
     vetor_query = encoder.encode(query).tolist()
     
     filtro_tenant = models.Filter(
@@ -60,12 +64,13 @@ def buscar_no_qdrant(tenant_id: str, query: str, limit: int = 3):
         ]
     )
     
-    resultados = client.search(
+    # Atualizado para query_points (padrão do qdrant-client 1.19+)
+    resultados = client.query_points(
         collection_name=COLLECTION_NAME,
-        query_vector=vetor_query,
+        query=vetor_query,
         query_filter=filtro_tenant,
         limit=limit
-    )
+    ).points
     
     return [
         {

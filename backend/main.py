@@ -1,9 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from routes.upload import router as upload_router
-from security import higienizar_texto
 
 from routes.upload import router as upload_router
+from routes.search import router as search_router
+from security import higienizar_texto
 
 app = FastAPI(
     title="Deep Guide API",
@@ -11,15 +11,22 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Registra as rotas da aplicação
+app.include_router(upload_router)
+app.include_router(search_router)
+
+
 @app.get("/health")
 async def health_check():
     return {
         "status": "online"
     }
-    
+
+
 # Modelo Pydantic para validar a entrada estritamente como texto
 class MensagemUsuario(BaseModel):
     texto: str
+
 
 @app.post("/chat/enviar")
 async def enviar_mensagem(payload: MensagemUsuario):
@@ -34,4 +41,3 @@ async def enviar_mensagem(payload: MensagemUsuario):
         "texto_original": payload.texto,
         "texto_seguro": texto_seguro
     }
-
