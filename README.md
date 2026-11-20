@@ -1,46 +1,52 @@
-# 🧭 DeepGuide
+# Deep Guide — Assistente Corporativo RAG Multi-Tenant
 
-API Central de Orquestração e Segurança do projeto DeepGuide.
+Sistema de recuperação de informação e suporte ao onboarding corporativo baseado em **RAG** (Busca Aumentada por Geração) com isolamento lógico por organização (`tenant_id`), alinhado a boas práticas de segurança e privacidade de dados (LGPD / OWASP).
 
----
+## 1. Estrutura do Projeto
 
-## 🚫 Protocolo Git e Regras do Repositório (Urgente & Obrigatório)
+```text
+deep-guide/
+├── backend/
+│   ├── main.py                  # Rotas da API FastAPI (/admin/upload, /search/, /chat/enviar, /health)
+│   ├── extractor.py             # Extração de conteúdo de arquivos enviados (UploadFile)
+│   ├── services/
+│   │   └── qdrant.py            # Geração de embeddings (384 dims), salvamento e busca filtrada por tenant_id
+│   ├── Dockerfile               # Build da imagem Python do backend
+│   └── requirements.txt         # Dependências (FastAPI, Uvicorn, qdrant-client, sentence-transformers, etc.)
+├── frontend/                    # Interface web da aplicação
+└── docker-compose.yml           # Orquestração dos serviços (backend, qdrant e banco de dados)
+```
 
-Para garantir a integridade do código e evitar conflitos ou perdas de histórico, toda a equipe do POD deve seguir rigorosamente as regras abaixo:
+## 2. Como Rodar o Projeto
 
-### 1. Proteção Absoluta da Branch `main`
-* **É estritamente proibido fazer commits diretos na branch `main`.**
-* A `main` representa o código de produção (entregue e testado). 
-* Qualquer alteração na `main` deve ser feita exclusivamente através de um **Pull Request (PR)** vindo da branch `develop`.
+### Pré-requisitos
+* **Docker** e **Docker Compose** instalados e ativos.
+* **Git** configurado na máquina.
 
-### 2. O Fluxo de Trabalho (Workflow)
-* **`develop`**: É a nossa branch principal de desenvolvimento ("quartel-general"). Todo o trabalho em progresso vive aqui.
-* **Branches de Funcionalidade (`feat/` ou `fix/`)**: Para criar algo novo ou corrigir um bug, crie uma ramificação a partir da `develop` (ex: `feat/nome-da-task`). Ao terminar, abra um PR para a `develop`.
-
-### 3. Commits Padronizados (Conventional Commits)
-Use mensagens claras e estruturadas para que qualquer pessoa (e o Git) entenda o histórico:
-* `feat(backend): ...` (para novas funcionalidades)
-* `fix(infra): ...` (para correções de bugs)
-* `chore: ...` (tarefas de manutenção, como atualizar o `.gitignore`)
-
----
-
-## 🗂️ Estrutura do Projeto
-
-* **`backend/`**: Código-fonte da API FastAPI, serviços de IA, segurança e rotas.
-* **`database/`**: Configurações e scripts do banco de dados (Postgres/Qdrant).
-* **`docker/`**: Arquivos de configuração auxiliares do ambiente Docker.
-* **`docs/`**: Documentação de arquitetura, diagramas e relatórios do POD.
-* **`frontend/`**: Interface do usuário (site).
-* **`tests/`**: Testes automatizados do sistema.
-
----
-
-## 🚀 Como Executar o Projeto Localmente
-
-*(Seção em desenvolvimento para a próxima Sprint)*
-
-1. Certifique-se de que você tem o Docker instalado.
-2. Na raiz do projeto, execute:
+### Passos de execução
+1. Clone o repositório e acesse a pasta do projeto:
    ```bash
-   docker compose up --build
+   git clone <URL_DO_SEU_REPOSITORIO>
+   cd <PASTA_DO_PROJETO>
+   ```
+2. Suba os containers em segundo plano:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Verifique se o serviço do backend está respondendo:
+   * **Health Check:** `http://localhost:8000/health` (retorna `{"status": "online"}`)
+   * **Documentação Interativa (Swagger UI):** `http://localhost:8000/docs`
+   * **Interface Web (Frontend):** `http://localhost:3000` (ou `http://localhost:5173`, conforme configuração local)
+
+## 3. Lógica do Sistema (Pipeline RAG e Isolamento Multi-Tenant)
+
+1. **Ingestão de Documentos (`POST /admin/upload`):**
+   * Recebe o arquivo (`file`) e o identificador da organização (`tenant_id`).
+   * Passa o arquivo pela função `extrair_texto` em `extractor.py`.
+2. **Geração de Embeddings e Armazenamento (`services/qdrant.py`):**
+   * Garante a existência da coleção `conhecimento` no **Qdrant** com vetores de **384 dimensões** e similaridade por cosseno (`COSINE`), usando o modelo `paraphrase-multilingual-MiniLM-L12-v2`.
+   * Grava cada ponto (`PointStruct`) no Qdrant salvando `tenant_id`, `nome_arquivo` e `texto` dentro do `payload`.
+3. **Busca Vetorial Isolada (`POST /search/`):**
+   * Recebe a pergunta (`query`) e o cabeçalho obrigatório `x-tenant-id`.
+   * Gera o embedding da consulta e executa a busca com `client.query_points(...)` aplicando um filtro estrito (`must: FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id))`).
+   * Garante que consultas feitas por um tenant retornem apenas registros daquele mesmo tenant (sem vazamento entre empresas).
