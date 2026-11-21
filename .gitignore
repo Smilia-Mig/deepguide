@@ -24,3 +24,5 @@ node_modules/
 .next/
 dist/
 build/
+
+backend/docs/
